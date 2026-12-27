@@ -39,7 +39,6 @@ interface SettingsFormData {
     email: string;
     opening_hours: string;
     logo: File | null;
-    _method: 'put';
 }
 
 const ACCEPTED_LOGO_TYPES = 'image/jpeg,image/png,image/webp';
@@ -77,7 +76,6 @@ export default function Settings({ settings }: SettingsPageProps) {
         email: settings.email,
         opening_hours: settings.opening_hours,
         logo: null,
-        _method: 'put',
     });
 
     const previewUrl = useLogoPreview(form.data.logo);
@@ -118,8 +116,8 @@ export default function Settings({ settings }: SettingsPageProps) {
         if (logoClientError) {
             return;
         }
-        form.post('/admin/settings', {
-            forceFormData: true,
+        form.put('/admin/settings', {
+            forceFormData: Boolean(form.data.logo),
             preserveScroll: true,
             onSuccess: () => {
                 form.setData('logo', null);

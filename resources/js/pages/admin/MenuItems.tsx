@@ -132,6 +132,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
     const defaultCategoryId = categories[0] ? String(categories[0].id) : '';
     const [editingItem, setEditingItem] = useState<MenuItemRow | null>(null);
     const [pendingDelete, setPendingDelete] = useState<MenuItemRow | null>(null);
+    const [brokenImageIds, setBrokenImageIds] = useState<Record<number, boolean>>({});
     const [searchInput, setSearchInput] = useState(filters.search);
     const [createFileError, setCreateFileError] = useState<string | null>(null);
     const [editFileError, setEditFileError] = useState<string | null>(null);
@@ -139,6 +140,21 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
     const createFileInputRef = useRef<HTMLInputElement | null>(null);
     const editFileInputRef = useRef<HTMLInputElement | null>(null);
     const searchTimeoutRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        if (!editingItem) {
+            return;
+        }
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setEditingItem(null);
+                setEditFileError(null);
+                editForm.clearErrors();
+            }
+        }
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [editingItem]);
 
     useEffect(() => {
         setSearchInput(filters.search);
@@ -336,17 +352,24 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
             return;
         }
         editForm.transform((data) => ({
-            ...data,
-            _method: 'put',
             category_id: String(data.category_id),
+            name: data.name,
+            description: data.description,
             price_inr: String(data.price_inr),
             is_available: data.is_available ? '1' : '0',
             sort_order: String(data.sort_order),
+            image: data.image,
         }));
-        editForm.post(`/admin/menu-items/${editingItem.id}`, {
-            forceFormData: true,
+        editForm.put(`/admin/menu-items/${editingItem.id}`, {
+            forceFormData: Boolean(editForm.data.image),
             preserveScroll: true,
             onSuccess: () => {
+                const updatedId = editingItem.id;
+                setBrokenImageIds((current) => {
+                    const next = { ...current };
+                    delete next[updatedId];
+                    return next;
+                });
                 setEditingItem(null);
                 setEditFileError(null);
                 if (editFileInputRef.current) {
@@ -535,163 +558,177 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                 )}
             </section>
 
-            {/* Edit Form */}
+            {/* Edit Modal */}
             {editingItem && (
-                <section className="mt-6 rounded-sm border border-[#1B3B2B]/40 bg-[#FFFDF9] p-6 sm:p-8">
-                    <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
-                        <div>
-                            <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
-                                Editing Dish
-                            </p>
-                            <h2 className="mt-0.5 font-serif text-2xl text-[#18201A]">{editingItem.name}</h2>
-                        </div>
-                        <Button variant="ghost" onClick={cancelEditing}>
-                            Cancel
-                        </Button>
-                    </div>
-
-                    <form onSubmit={handleEditSubmit} className="mt-6 grid gap-5 md:grid-cols-2" noValidate>
-                        <div>
-                            <FieldLabel htmlFor="edit-name">Dish Name</FieldLabel>
-                            <Input
-                                id="edit-name"
-                                type="text"
-                                required
-                                value={editForm.data.name}
-                                onChange={(event) => editForm.setData('name', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.name} />
-                        </div>
-
-                        <div>
-                            <FieldLabel htmlFor="edit-category">Category</FieldLabel>
-                            <Select
-                                id="edit-category"
-                                required
-                                value={editForm.data.category_id}
-                                onChange={(event) => editForm.setData('category_id', event.target.value)}
-                            >
-                                {categories.map((category) => (
-                                    <option key={category.id} value={category.id}>
-                                        {category.name}
-                                        {category.is_active ? '' : ' (Inactive)'}
-                                    </option>
-                                ))}
-                            </Select>
-                            <FieldError message={editForm.errors.category_id} />
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="edit-item-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#142018]/45 p-4"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            cancelEditing();
+                        }
+                    }}
+                >
+                    <section className="my-auto w-full max-w-2xl rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
+                        <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
+                            <div>
+                                <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
+                                    Editing Dish
+                                </p>
+                                <h2 id="edit-item-title" className="mt-0.5 font-serif text-2xl text-[#18201A]">
+                                    {editingItem.name}
+                                </h2>
+                            </div>
+                            <Button variant="ghost" onClick={cancelEditing}>
+                                Close
+                            </Button>
                         </div>
 
-                        <div className="md:col-span-2">
-                            <FieldLabel htmlFor="edit-description">Description</FieldLabel>
-                            <Textarea
-                                id="edit-description"
-                                rows={2}
-                                required
-                                value={editForm.data.description}
-                                onChange={(event) => editForm.setData('description', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.description} />
-                        </div>
+                        <form onSubmit={handleEditSubmit} className="mt-6 grid gap-5 md:grid-cols-2" noValidate>
+                            <div>
+                                <FieldLabel htmlFor="edit-name">Dish Name</FieldLabel>
+                                <Input
+                                    id="edit-name"
+                                    type="text"
+                                    required
+                                    value={editForm.data.name}
+                                    onChange={(event) => editForm.setData('name', event.target.value)}
+                                />
+                                <FieldError message={editForm.errors.name} />
+                            </div>
 
-                        <div>
-                            <FieldLabel htmlFor="edit-price">Price (INR)</FieldLabel>
-                            <Input
-                                id="edit-price"
-                                type="number"
-                                min={1}
-                                required
-                                value={editForm.data.price_inr}
-                                onChange={(event) => editForm.setData('price_inr', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.price_inr} />
-                        </div>
+                            <div>
+                                <FieldLabel htmlFor="edit-category">Category</FieldLabel>
+                                <Select
+                                    id="edit-category"
+                                    required
+                                    value={editForm.data.category_id}
+                                    onChange={(event) => editForm.setData('category_id', event.target.value)}
+                                >
+                                    {categories.map((category) => (
+                                        <option key={category.id} value={category.id}>
+                                            {category.name}
+                                            {category.is_active ? '' : ' (Inactive)'}
+                                        </option>
+                                    ))}
+                                </Select>
+                                <FieldError message={editForm.errors.category_id} />
+                            </div>
 
-                        <div>
-                            <FieldLabel htmlFor="edit-sort-order">Sort Order</FieldLabel>
-                            <Input
-                                id="edit-sort-order"
-                                type="number"
-                                min={0}
-                                value={editForm.data.sort_order}
-                                onChange={(event) =>
-                                    editForm.setData('sort_order', Number.parseInt(event.target.value, 10) || 0)
-                                }
-                            />
-                            <FieldError message={editForm.errors.sort_order} />
-                        </div>
+                            <div className="md:col-span-2">
+                                <FieldLabel htmlFor="edit-description">Description</FieldLabel>
+                                <Textarea
+                                    id="edit-description"
+                                    rows={2}
+                                    required
+                                    value={editForm.data.description}
+                                    onChange={(event) => editForm.setData('description', event.target.value)}
+                                />
+                                <FieldError message={editForm.errors.description} />
+                            </div>
 
-                        <div className="md:col-span-2">
-                            <FieldLabel htmlFor="edit-image">
-                                Replace Dish Photo (Optional · JPEG, PNG, or WebP · Max 5 MB)
-                            </FieldLabel>
-                            <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start">
-                                <div className="flex-1">
-                                    <input
-                                        ref={editFileInputRef}
-                                        id="edit-image"
-                                        type="file"
-                                        accept={ACCEPTED_IMAGE_TYPES}
-                                        onChange={handleEditFileChange}
-                                        className="block w-full rounded-sm border border-[#D4CBB9] bg-[#FAF7F2]/60 px-3 py-2 text-sm text-[#3D473F] file:mr-4 file:rounded-sm file:border file:border-[#1B3B2B]/25 file:bg-[#E8EFE9] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:tracking-wider file:text-[#1B3B2B] file:uppercase hover:file:bg-[#D7E4DB]"
-                                    />
-                                    <p className="mt-1.5 text-xs text-[#687169]">
-                                        Leave empty to preserve the current photograph.
-                                    </p>
-                                    <FieldError message={editFileError ?? editForm.errors.image} />
-                                    {editForm.data.image && (
-                                        <button
-                                            type="button"
-                                            onClick={clearEditFile}
-                                            className="mt-2 text-xs font-medium text-[#586159] underline underline-offset-2 hover:text-[#18201A]"
-                                        >
-                                            Keep current photo instead
-                                        </button>
+                            <div>
+                                <FieldLabel htmlFor="edit-price">Price (INR)</FieldLabel>
+                                <Input
+                                    id="edit-price"
+                                    type="number"
+                                    min={1}
+                                    required
+                                    value={editForm.data.price_inr}
+                                    onChange={(event) => editForm.setData('price_inr', event.target.value)}
+                                />
+                                <FieldError message={editForm.errors.price_inr} />
+                            </div>
+
+                            <div>
+                                <FieldLabel htmlFor="edit-sort-order">Sort Order</FieldLabel>
+                                <Input
+                                    id="edit-sort-order"
+                                    type="number"
+                                    min={0}
+                                    value={editForm.data.sort_order}
+                                    onChange={(event) =>
+                                        editForm.setData('sort_order', Number.parseInt(event.target.value, 10) || 0)
+                                    }
+                                />
+                                <FieldError message={editForm.errors.sort_order} />
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <FieldLabel htmlFor="edit-image">
+                                    Replace Dish Photo (Optional · JPEG, PNG, or WebP · Max 5 MB)
+                                </FieldLabel>
+                                <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start">
+                                    <div className="flex-1">
+                                        <input
+                                            ref={editFileInputRef}
+                                            id="edit-image"
+                                            type="file"
+                                            accept={ACCEPTED_IMAGE_TYPES}
+                                            onChange={handleEditFileChange}
+                                            className="block w-full rounded-sm border border-[#D4CBB9] bg-[#FAF7F2]/60 px-3 py-2 text-sm text-[#3D473F] file:mr-4 file:rounded-sm file:border file:border-[#1B3B2B]/25 file:bg-[#E8EFE9] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:tracking-wider file:text-[#1B3B2B] file:uppercase hover:file:bg-[#D7E4DB]"
+                                        />
+                                        <p className="mt-1.5 text-xs text-[#687169]">
+                                            Leave empty to preserve the current photograph.
+                                        </p>
+                                        <FieldError message={editFileError ?? editForm.errors.image} />
+                                        {editForm.data.image && (
+                                            <button
+                                                type="button"
+                                                onClick={clearEditFile}
+                                                className="mt-2 text-xs font-medium text-[#586159] underline underline-offset-2 hover:text-[#18201A]"
+                                            >
+                                                Keep current photo instead
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {(editPreviewUrl || editingItem.image_url) && (
+                                        <div className="shrink-0">
+                                            <p className="mb-1 text-[10px] font-semibold tracking-[0.16em] text-[#687169] uppercase">
+                                                {editPreviewUrl ? 'New Preview' : 'Current Photo'}
+                                            </p>
+                                            <div className="overflow-hidden rounded-sm border border-[#D4CBB9] bg-[#F3EDE2]">
+                                                <img
+                                                    src={editPreviewUrl ?? editingItem.image_url ?? undefined}
+                                                    alt={
+                                                        editPreviewUrl
+                                                            ? `New preview for ${editingItem.name}`
+                                                            : editingItem.name
+                                                    }
+                                                    className="h-24 w-32 object-cover"
+                                                />
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
-
-                                {(editPreviewUrl || editingItem.image_url) && (
-                                    <div className="shrink-0">
-                                        <p className="mb-1 text-[10px] font-semibold tracking-[0.16em] text-[#687169] uppercase">
-                                            {editPreviewUrl ? 'New Preview' : 'Current Photo'}
-                                        </p>
-                                        <div className="overflow-hidden rounded-sm border border-[#D4CBB9] bg-[#F3EDE2]">
-                                            <img
-                                                src={editPreviewUrl ?? editingItem.image_url ?? undefined}
-                                                alt={
-                                                    editPreviewUrl
-                                                        ? `New preview for ${editingItem.name}`
-                                                        : editingItem.name
-                                                }
-                                                className="h-24 w-32 object-cover"
-                                            />
-                                        </div>
-                                    </div>
-                                )}
                             </div>
-                        </div>
 
-                        <div className="flex items-center md:col-span-2">
-                            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#3D473F]">
-                                <input
-                                    type="checkbox"
-                                    checked={editForm.data.is_available}
-                                    onChange={(event) => editForm.setData('is_available', event.target.checked)}
-                                    className="h-4 w-4 rounded-sm border-[#CFC4B2] accent-[#1B3B2B]"
-                                />
-                                <span>Available today</span>
-                            </label>
-                        </div>
+                            <div className="flex items-center md:col-span-2">
+                                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#3D473F]">
+                                    <input
+                                        type="checkbox"
+                                        checked={editForm.data.is_available}
+                                        onChange={(event) => editForm.setData('is_available', event.target.checked)}
+                                        className="h-4 w-4 rounded-sm border-[#CFC4B2] accent-[#1B3B2B]"
+                                    />
+                                    <span>Available today</span>
+                                </label>
+                            </div>
 
-                        <div className="flex items-center gap-3 border-t border-[#EAE2D6] pt-5 md:col-span-2">
-                            <Button type="submit" disabled={editForm.processing || Boolean(editFileError)}>
-                                {editForm.processing ? 'Saving...' : 'Save Changes'}
-                            </Button>
-                            <Button variant="secondary" onClick={cancelEditing}>
-                                Cancel
-                            </Button>
-                        </div>
-                    </form>
-                </section>
+                            <div className="flex items-center gap-3 border-t border-[#EAE2D6] pt-5 md:col-span-2">
+                                <Button type="submit" disabled={editForm.processing || Boolean(editFileError)}>
+                                    {editForm.processing ? 'Saving...' : 'Save Changes'}
+                                </Button>
+                                <Button variant="secondary" onClick={cancelEditing}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
             )}
 
             {/* Menu Items Filter Toolbar + Table */}
@@ -841,16 +878,22 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                                                 <div className="flex items-center gap-4">
                                                     <div
                                                         className={`h-14 w-20 shrink-0 overflow-hidden rounded-sm ${
-                                                            item.image_url
+                                                            item.image_url && !brokenImageIds[item.id]
                                                                 ? 'border border-[#E2D9CB] bg-[#F3EDE2]'
                                                                 : 'border border-dashed border-[#9A7B4F]/60 bg-[#F6EFE2]'
                                                         }`}
                                                     >
-                                                        {item.image_url ? (
+                                                        {item.image_url && !brokenImageIds[item.id] ? (
                                                             <img
                                                                 src={item.image_url}
                                                                 alt={item.name}
                                                                 loading="lazy"
+                                                                onError={() =>
+                                                                    setBrokenImageIds((current) => ({
+                                                                        ...current,
+                                                                        [item.id]: true,
+                                                                    }))
+                                                                }
                                                                 className={`h-full w-full object-cover ${
                                                                     item.is_available
                                                                         ? ''
@@ -859,12 +902,16 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                                                             />
                                                         ) : (
                                                             <div
-                                                                title="Missing dish photo — click Edit to upload"
+                                                                title={
+                                                                    item.image_url
+                                                                        ? 'Image could not be loaded — click Edit to re-upload'
+                                                                        : 'Missing dish photo — click Edit to upload'
+                                                                }
                                                                 className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#78592A]"
                                                             >
                                                                 <BrandCrestIcon className="h-3.5 w-3.5 opacity-70" />
                                                                 <span className="text-[9px] font-semibold tracking-wider uppercase">
-                                                                    No photo
+                                                                    {item.image_url ? 'Missing' : 'No photo'}
                                                                 </span>
                                                             </div>
                                                         )}

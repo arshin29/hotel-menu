@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import {
     Button,
@@ -63,6 +63,20 @@ export default function Categories({ categories }: CategoriesPageProps) {
 
     const [editingCategory, setEditingCategory] = useState<CategoryRow | null>(null);
     const [pendingDelete, setPendingDelete] = useState<CategoryRow | null>(null);
+
+    useEffect(() => {
+        if (!editingCategory) {
+            return;
+        }
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setEditingCategory(null);
+                editForm.clearErrors();
+            }
+        }
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [editingCategory]);
 
     const createForm = useForm<CreateFormData>({
         name: '',
@@ -200,93 +214,107 @@ export default function Categories({ categories }: CategoriesPageProps) {
                 </form>
             </section>
 
-            {/* Edit Form */}
+            {/* Edit Modal */}
             {editingCategory && (
-                <section className="mt-6 rounded-sm border border-[#1B3B2B]/40 bg-[#FFFDF9] p-6 sm:p-8">
-                    <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
-                        <div>
-                            <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
-                                Editing Course
-                            </p>
-                            <h2 className="mt-0.5 font-serif text-2xl text-[#18201A]">{editingCategory.name}</h2>
-                        </div>
-                        <Button variant="ghost" onClick={cancelEditing}>
-                            Cancel
-                        </Button>
-                    </div>
-
-                    <form onSubmit={handleEditSubmit} className="mt-6 grid gap-5 md:grid-cols-2" noValidate>
-                        <div>
-                            <FieldLabel htmlFor="edit-name">Name</FieldLabel>
-                            <Input
-                                id="edit-name"
-                                type="text"
-                                required
-                                value={editForm.data.name}
-                                onChange={(event) => editForm.setData('name', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.name} />
-                        </div>
-
-                        <div>
-                            <FieldLabel htmlFor="edit-slug">URL Slug</FieldLabel>
-                            <Input
-                                id="edit-slug"
-                                type="text"
-                                required
-                                value={editForm.data.slug}
-                                onChange={(event) => editForm.setData('slug', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.slug} />
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="edit-category-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#142018]/45 p-4"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            cancelEditing();
+                        }
+                    }}
+                >
+                    <section className="my-auto w-full max-w-xl rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
+                        <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
+                            <div>
+                                <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
+                                    Editing Course
+                                </p>
+                                <h2 id="edit-category-title" className="mt-0.5 font-serif text-2xl text-[#18201A]">
+                                    {editingCategory.name}
+                                </h2>
+                            </div>
+                            <Button variant="ghost" onClick={cancelEditing}>
+                                Close
+                            </Button>
                         </div>
 
-                        <div className="md:col-span-2">
-                            <FieldLabel htmlFor="edit-description">Description (Optional)</FieldLabel>
-                            <Textarea
-                                id="edit-description"
-                                rows={2}
-                                value={editForm.data.description}
-                                onChange={(event) => editForm.setData('description', event.target.value)}
-                            />
-                            <FieldError message={editForm.errors.description} />
-                        </div>
-
-                        <div>
-                            <FieldLabel htmlFor="edit-sort-order">Sort Order</FieldLabel>
-                            <Input
-                                id="edit-sort-order"
-                                type="number"
-                                min={0}
-                                value={editForm.data.sort_order}
-                                onChange={(event) =>
-                                    editForm.setData('sort_order', Number.parseInt(event.target.value, 10) || 0)
-                                }
-                            />
-                            <FieldError message={editForm.errors.sort_order} />
-                        </div>
-
-                        <div className="flex items-end pb-2">
-                            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#3D473F]">
-                                <input
-                                    type="checkbox"
-                                    checked={editForm.data.is_active}
-                                    onChange={(event) => editForm.setData('is_active', event.target.checked)}
-                                    className="h-4 w-4 rounded-sm border-[#CFC4B2] accent-[#1B3B2B]"
+                        <form onSubmit={handleEditSubmit} className="mt-6 grid gap-5 md:grid-cols-2" noValidate>
+                            <div>
+                                <FieldLabel htmlFor="edit-name">Name</FieldLabel>
+                                <Input
+                                    id="edit-name"
+                                    type="text"
+                                    required
+                                    value={editForm.data.name}
+                                    onChange={(event) => editForm.setData('name', event.target.value)}
                                 />
-                                <span>Active (visible on the guest menu)</span>
-                            </label>
-                        </div>
+                                <FieldError message={editForm.errors.name} />
+                            </div>
 
-                        <div className="flex items-center gap-3 border-t border-[#EAE2D6] pt-5 md:col-span-2">
-                            <Button type="submit" disabled={editForm.processing}>
-                                {editForm.processing ? 'Saving...' : 'Save Changes'}
-                            </Button>
-                            <Button variant="secondary" onClick={cancelEditing}>
-                                Cancel
-                            </Button>
-                        </div>
-                    </form>
-                </section>
+                            <div>
+                                <FieldLabel htmlFor="edit-slug">URL Slug</FieldLabel>
+                                <Input
+                                    id="edit-slug"
+                                    type="text"
+                                    required
+                                    value={editForm.data.slug}
+                                    onChange={(event) => editForm.setData('slug', event.target.value)}
+                                />
+                                <FieldError message={editForm.errors.slug} />
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <FieldLabel htmlFor="edit-description">Description (Optional)</FieldLabel>
+                                <Textarea
+                                    id="edit-description"
+                                    rows={2}
+                                    value={editForm.data.description}
+                                    onChange={(event) => editForm.setData('description', event.target.value)}
+                                />
+                                <FieldError message={editForm.errors.description} />
+                            </div>
+
+                            <div>
+                                <FieldLabel htmlFor="edit-sort-order">Sort Order</FieldLabel>
+                                <Input
+                                    id="edit-sort-order"
+                                    type="number"
+                                    min={0}
+                                    value={editForm.data.sort_order}
+                                    onChange={(event) =>
+                                        editForm.setData('sort_order', Number.parseInt(event.target.value, 10) || 0)
+                                    }
+                                />
+                                <FieldError message={editForm.errors.sort_order} />
+                            </div>
+
+                            <div className="flex items-end pb-2">
+                                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#3D473F]">
+                                    <input
+                                        type="checkbox"
+                                        checked={editForm.data.is_active}
+                                        onChange={(event) => editForm.setData('is_active', event.target.checked)}
+                                        className="h-4 w-4 rounded-sm border-[#CFC4B2] accent-[#1B3B2B]"
+                                    />
+                                    <span>Active (visible on the guest menu)</span>
+                                </label>
+                            </div>
+
+                            <div className="flex items-center gap-3 border-t border-[#EAE2D6] pt-5 md:col-span-2">
+                                <Button type="submit" disabled={editForm.processing}>
+                                    {editForm.processing ? 'Saving...' : 'Save Changes'}
+                                </Button>
+                                <Button variant="secondary" onClick={cancelEditing}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
             )}
 
             {/* Category Table */}
