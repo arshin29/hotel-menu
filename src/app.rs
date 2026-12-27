@@ -24,6 +24,22 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             if !config.app.env.is_local() {
                 middleware.trust_proxies(["*"]);
+
+                let mut trusted_hosts = vec!["*.vercel.app".to_string()];
+                if let Some(host) = config
+                    .app
+                    .url
+                    .split("://")
+                    .nth(1)
+                    .and_then(|rest| rest.split('/').next())
+                    .and_then(|host_port| host_port.split(':').next())
+                    .filter(|host| !host.is_empty())
+                    && !host.ends_with(".vercel.app")
+                {
+                    trusted_hosts.push(host.to_string());
+                    trusted_hosts.push(format!("*.{host}"));
+                }
+                middleware.trust_hosts(trusted_hosts);
             }
 
             middleware.web(|web| {
