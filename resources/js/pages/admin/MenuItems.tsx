@@ -290,15 +290,30 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         if (createFileError) {
             return;
         }
-        createForm.transform((data) => ({
-            ...data,
-            category_id: String(data.category_id),
-            price_inr: String(data.price_inr),
-            is_available: data.is_available ? '1' : '0',
-            sort_order: String(data.sort_order),
-        }));
+        const hasFile = Boolean(createForm.data.image);
+        createForm.transform((data) => {
+            if (hasFile) {
+                return {
+                    category_id: String(data.category_id),
+                    name: data.name,
+                    description: data.description,
+                    price_inr: String(data.price_inr),
+                    is_available: data.is_available ? '1' : '0',
+                    sort_order: String(data.sort_order),
+                    image: data.image,
+                };
+            }
+            return {
+                category_id: Number(data.category_id),
+                name: data.name,
+                description: data.description,
+                price_inr: Number(data.price_inr),
+                is_available: Boolean(data.is_available),
+                sort_order: Number(data.sort_order),
+            };
+        });
         createForm.post('/admin/menu-items', {
-            forceFormData: true,
+            forceFormData: hasFile,
             preserveScroll: true,
             onSuccess: () => {
                 createForm.setData({
@@ -351,17 +366,30 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         if (!editingItem || editFileError) {
             return;
         }
-        editForm.transform((data) => ({
-            category_id: String(data.category_id),
-            name: data.name,
-            description: data.description,
-            price_inr: String(data.price_inr),
-            is_available: data.is_available ? '1' : '0',
-            sort_order: String(data.sort_order),
-            image: data.image,
-        }));
+        const hasFile = Boolean(editForm.data.image);
+        editForm.transform((data) => {
+            if (hasFile) {
+                return {
+                    category_id: String(data.category_id),
+                    name: data.name,
+                    description: data.description,
+                    price_inr: String(data.price_inr),
+                    is_available: data.is_available ? '1' : '0',
+                    sort_order: String(data.sort_order),
+                    image: data.image,
+                };
+            }
+            return {
+                category_id: Number(data.category_id),
+                name: data.name,
+                description: data.description,
+                price_inr: Number(data.price_inr),
+                is_available: Boolean(data.is_available),
+                sort_order: Number(data.sort_order),
+            };
+        });
         editForm.put(`/admin/menu-items/${editingItem.id}`, {
-            forceFormData: Boolean(editForm.data.image),
+            forceFormData: hasFile,
             preserveScroll: true,
             onSuccess: () => {
                 const updatedId = editingItem.id;

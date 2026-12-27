@@ -116,8 +116,22 @@ export default function Settings({ settings }: SettingsPageProps) {
         if (logoClientError) {
             return;
         }
+        const hasLogo = Boolean(form.data.logo);
+        form.transform((data) => {
+            if (hasLogo) {
+                return data;
+            }
+            return {
+                restaurant_name: data.restaurant_name,
+                tagline: data.tagline,
+                address: data.address,
+                phone: data.phone,
+                email: data.email,
+                opening_hours: data.opening_hours,
+            };
+        });
         form.put('/admin/settings', {
-            forceFormData: Boolean(form.data.logo),
+            forceFormData: hasLogo,
             preserveScroll: true,
             onSuccess: () => {
                 form.setData('logo', null);
