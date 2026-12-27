@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies & build artifacts
+node_modules
+target
+public/build
+public/hot
+bootstrap/ssr
+
+# Runtime logs & local uploads
+storage/logs/*.log
+storage/framework/sessions/*
+storage/app/public/*
+
+# Git & editor metadata
+.git
+.gitignore
+.gitattributes
+.github
+.agents
+.idea
+.vscode
+.cursor
+.codex
+.nova
+.zed
+.vite
+.editorconfig
+
+# OS & misc files
+*.log
+.DS_Store
+Thumbs.db
+README.md
+CLAUDE.md
+AGENTS.md
+Dockerfile
+.dockerignore
+vercel.json
