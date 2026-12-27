@@ -227,7 +227,7 @@ export default function Categories({ categories }: CategoriesPageProps) {
                         }
                     }}
                 >
-                    <section className="my-auto w-full max-w-xl rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
+                    <section className="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
                         <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
                             <div>
                                 <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
@@ -333,69 +333,125 @@ export default function Categories({ categories }: CategoriesPageProps) {
                         description="Create your first dining category above (such as Starters or Main Course) to begin building your menu."
                     />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b border-[#EAE2D6] bg-[#F4EFE6]/70 text-[10px] font-semibold tracking-[0.18em] text-[#586159] uppercase">
-                                <tr>
-                                    <th className="px-6 py-3.5">Course</th>
-                                    <th className="px-6 py-3.5">Slug</th>
-                                    <th className="px-6 py-3.5">Dishes</th>
-                                    <th className="px-6 py-3.5">Order</th>
-                                    <th className="px-6 py-3.5">Status</th>
-                                    <th className="px-6 py-3.5 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#EAE2D6]">
-                                {categories.map((category) => (
-                                    <tr key={category.id} className="transition-colors hover:bg-[#FAF7F2]/70">
-                                        <td className="px-6 py-4">
-                                            <p className="font-serif text-lg leading-tight text-[#18201A]">
+                    <>
+                        {/* Mobile Card List */}
+                        <ul className="divide-y divide-[#EAE2D6] md:hidden">
+                            {categories.map((category) => (
+                                <li key={category.id} className="space-y-3 p-5">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="font-serif text-xl leading-tight text-[#18201A]">
                                                 {category.name}
                                             </p>
-                                            {category.description && (
-                                                <p className="mt-0.5 max-w-sm truncate text-xs text-[#687169]">
-                                                    {category.description}
-                                                </p>
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4 font-mono text-xs text-[#586159]">{category.slug}</td>
-                                        <td className="px-6 py-4 tabular-nums">
-                                            <span className="inline-flex rounded-sm border border-[#E2D9CB] bg-[#FAF7F2] px-2.5 py-0.5 text-xs font-medium text-[#3D473F]">
+                                            <p className="mt-0.5 font-mono text-[11px] text-[#687169]">
+                                                {category.slug}
+                                            </p>
+                                        </div>
+                                        <StatusBadge tone={category.is_active ? 'forest' : 'muted'}>
+                                            {category.is_active ? 'Active' : 'Inactive'}
+                                        </StatusBadge>
+                                    </div>
+
+                                    {category.description && (
+                                        <p className="text-xs leading-relaxed text-[#586159]">{category.description}</p>
+                                    )}
+
+                                    <div className="flex items-center justify-between gap-3 border-t border-[#F0E9DC] pt-3">
+                                        <div className="flex items-center gap-3 text-xs text-[#586159]">
+                                            <span className="rounded-sm border border-[#E2D9CB] bg-[#FAF7F2] px-2 py-0.5 font-medium text-[#3D473F] tabular-nums">
                                                 {category.menu_items_count}{' '}
                                                 {category.menu_items_count === 1 ? 'dish' : 'dishes'}
                                             </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-xs text-[#586159] tabular-nums">
-                                            {category.sort_order}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <StatusBadge tone={category.is_active ? 'forest' : 'muted'}>
-                                                {category.is_active ? 'Active' : 'Inactive'}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="inline-flex items-center gap-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => startEditing(category)}
-                                                    className="text-xs font-semibold tracking-[0.08em] text-[#1B3B2B] uppercase hover:underline"
-                                                >
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setPendingDelete(category)}
-                                                    className="text-xs font-semibold tracking-[0.08em] text-[#8C2424] uppercase hover:underline"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </td>
+                                            <span className="tabular-nums">Order {category.sort_order}</span>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <button
+                                                type="button"
+                                                onClick={() => startEditing(category)}
+                                                className="min-h-[36px] text-xs font-semibold tracking-[0.08em] text-[#1B3B2B] uppercase hover:underline"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPendingDelete(category)}
+                                                className="min-h-[36px] text-xs font-semibold tracking-[0.08em] text-[#8C2424] uppercase hover:underline"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+
+                        {/* Desktop Table */}
+                        <div className="hidden overflow-x-auto md:block">
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b border-[#EAE2D6] bg-[#F4EFE6]/70 text-[10px] font-semibold tracking-[0.18em] text-[#586159] uppercase">
+                                    <tr>
+                                        <th className="px-6 py-3.5">Course</th>
+                                        <th className="px-6 py-3.5">Slug</th>
+                                        <th className="px-6 py-3.5">Dishes</th>
+                                        <th className="px-6 py-3.5">Order</th>
+                                        <th className="px-6 py-3.5">Status</th>
+                                        <th className="px-6 py-3.5 text-right">Actions</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody className="divide-y divide-[#EAE2D6]">
+                                    {categories.map((category) => (
+                                        <tr key={category.id} className="transition-colors hover:bg-[#FAF7F2]/70">
+                                            <td className="px-6 py-4">
+                                                <p className="font-serif text-lg leading-tight text-[#18201A]">
+                                                    {category.name}
+                                                </p>
+                                                {category.description && (
+                                                    <p className="mt-0.5 max-w-sm truncate text-xs text-[#687169]">
+                                                        {category.description}
+                                                    </p>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 font-mono text-xs text-[#586159]">
+                                                {category.slug}
+                                            </td>
+                                            <td className="px-6 py-4 tabular-nums">
+                                                <span className="inline-flex rounded-sm border border-[#E2D9CB] bg-[#FAF7F2] px-2.5 py-0.5 text-xs font-medium text-[#3D473F]">
+                                                    {category.menu_items_count}{' '}
+                                                    {category.menu_items_count === 1 ? 'dish' : 'dishes'}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-xs text-[#586159] tabular-nums">
+                                                {category.sort_order}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <StatusBadge tone={category.is_active ? 'forest' : 'muted'}>
+                                                    {category.is_active ? 'Active' : 'Inactive'}
+                                                </StatusBadge>
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <div className="inline-flex items-center gap-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => startEditing(category)}
+                                                        className="text-xs font-semibold tracking-[0.08em] text-[#1B3B2B] uppercase hover:underline"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPendingDelete(category)}
+                                                        className="text-xs font-semibold tracking-[0.08em] text-[#8C2424] uppercase hover:underline"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 )}
             </section>
 

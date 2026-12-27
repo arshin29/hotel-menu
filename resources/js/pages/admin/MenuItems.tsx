@@ -73,6 +73,7 @@ interface MenuItemFormData {
     description: string;
     price_inr: string;
     image: File | null;
+    image_url: string;
     is_available: boolean;
     sort_order: number;
     _method?: 'put';
@@ -214,6 +215,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         description: '',
         price_inr: '',
         image: null,
+        image_url: '',
         is_available: true,
         sort_order: 0,
     });
@@ -224,6 +226,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         description: '',
         price_inr: '',
         image: null,
+        image_url: '',
         is_available: true,
         sort_order: 0,
         _method: 'put',
@@ -292,6 +295,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         }
         const hasFile = Boolean(createForm.data.image);
         createForm.transform((data) => {
+            const trimmedUrl = data.image_url.trim();
             if (hasFile) {
                 return {
                     category_id: String(data.category_id),
@@ -301,6 +305,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                     is_available: data.is_available ? '1' : '0',
                     sort_order: String(data.sort_order),
                     image: data.image,
+                    ...(trimmedUrl !== '' ? { image_url: trimmedUrl } : {}),
                 };
             }
             return {
@@ -310,6 +315,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                 price_inr: Number(data.price_inr),
                 is_available: Boolean(data.is_available),
                 sort_order: Number(data.sort_order),
+                ...(trimmedUrl !== '' ? { image_url: trimmedUrl } : {}),
             };
         });
         createForm.post('/admin/menu-items', {
@@ -322,6 +328,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                     description: '',
                     price_inr: '',
                     image: null,
+                    image_url: '',
                     is_available: true,
                     sort_order: 0,
                 });
@@ -346,6 +353,10 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
             description: item.description,
             price_inr: String(item.price_inr),
             image: null,
+            image_url:
+                item.image_path && (item.image_path.startsWith('http://') || item.image_path.startsWith('https://'))
+                    ? item.image_path
+                    : '',
             is_available: item.is_available,
             sort_order: item.sort_order,
             _method: 'put',
@@ -368,6 +379,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
         }
         const hasFile = Boolean(editForm.data.image);
         editForm.transform((data) => {
+            const trimmedUrl = data.image_url.trim();
             if (hasFile) {
                 return {
                     category_id: String(data.category_id),
@@ -377,6 +389,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                     is_available: data.is_available ? '1' : '0',
                     sort_order: String(data.sort_order),
                     image: data.image,
+                    ...(trimmedUrl !== '' ? { image_url: trimmedUrl } : {}),
                 };
             }
             return {
@@ -386,6 +399,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                 price_inr: Number(data.price_inr),
                 is_available: Boolean(data.is_available),
                 sort_order: Number(data.sort_order),
+                ...(trimmedUrl !== '' ? { image_url: trimmedUrl } : {}),
             };
         });
         editForm.put(`/admin/menu-items/${editingItem.id}`, {
@@ -565,6 +579,23 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                             </div>
                         </div>
 
+                        <div className="md:col-span-2">
+                            <FieldLabel htmlFor="create-image-url">
+                                Or Image URL (Recommended for Cloud Hosting)
+                            </FieldLabel>
+                            <Input
+                                id="create-image-url"
+                                type="url"
+                                value={createForm.data.image_url}
+                                onChange={(event) => createForm.setData('image_url', event.target.value)}
+                                placeholder="https://images.unsplash.com/..."
+                            />
+                            <p className="mt-1 text-xs text-[#687169]">
+                                External HTTPS image URLs persist across container restarts and redeployments.
+                            </p>
+                            <FieldError message={createForm.errors.image_url} />
+                        </div>
+
                         <div className="flex items-center md:col-span-2">
                             <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#3D473F]">
                                 <input
@@ -599,7 +630,7 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                         }
                     }}
                 >
-                    <section className="my-auto w-full max-w-2xl rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
+                    <section className="my-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-sm border border-[#D4CBB9] bg-[#FFFDF9] p-6 shadow-xl sm:p-8">
                         <div className="flex items-center justify-between gap-4 border-b border-[#EAE2D6] pb-4">
                             <div>
                                 <p className="text-[10px] font-semibold tracking-[0.18em] text-[#1B3B2B] uppercase">
@@ -732,6 +763,23 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                                         </div>
                                     )}
                                 </div>
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <FieldLabel htmlFor="edit-image-url">
+                                    Or Image URL (Recommended for Cloud Hosting)
+                                </FieldLabel>
+                                <Input
+                                    id="edit-image-url"
+                                    type="url"
+                                    value={editForm.data.image_url}
+                                    onChange={(event) => editForm.setData('image_url', event.target.value)}
+                                    placeholder="https://images.unsplash.com/..."
+                                />
+                                <p className="mt-1 text-xs text-[#687169]">
+                                    Paste a permanent HTTPS food photo URL to fix missing images after redeploys.
+                                </p>
+                                <FieldError message={editForm.errors.image_url} />
                             </div>
 
                             <div className="flex items-center md:col-span-2">
@@ -887,7 +935,104 @@ export default function MenuItems({ menuItems, categories, filters, pagination }
                     />
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
+                        {/* Mobile Card List */}
+                        <ul className="divide-y divide-[#EAE2D6] md:hidden">
+                            {menuItems.map((item) => (
+                                <li key={item.id} className="space-y-3 p-4">
+                                    <div className="flex items-start gap-3.5">
+                                        <div
+                                            className={`h-16 w-20 shrink-0 overflow-hidden rounded-sm ${
+                                                item.image_url && !brokenImageIds[item.id]
+                                                    ? 'border border-[#E2D9CB] bg-[#F3EDE2]'
+                                                    : 'border border-dashed border-[#9A7B4F]/60 bg-[#F6EFE2]'
+                                            }`}
+                                        >
+                                            {item.image_url && !brokenImageIds[item.id] ? (
+                                                <img
+                                                    src={item.image_url}
+                                                    alt={item.name}
+                                                    loading="lazy"
+                                                    onError={() =>
+                                                        setBrokenImageIds((current) => ({
+                                                            ...current,
+                                                            [item.id]: true,
+                                                        }))
+                                                    }
+                                                    className={`h-full w-full object-cover ${
+                                                        item.is_available ? '' : 'opacity-65 grayscale-[50%]'
+                                                    }`}
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[#78592A]">
+                                                    <BrandCrestIcon className="h-3.5 w-3.5 opacity-70" />
+                                                    <span className="text-[9px] font-semibold tracking-wider uppercase">
+                                                        {item.image_url ? 'Missing' : 'No photo'}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <p className="font-serif text-lg leading-tight text-[#18201A]">
+                                                    {item.name}
+                                                </p>
+                                                <span className="shrink-0 text-sm font-semibold text-[#1B3B2B] tabular-nums">
+                                                    {formatInr(item.price_inr)}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 text-[11px] font-medium text-[#6B7F72]">
+                                                {item.category_name} · Order {item.sort_order}
+                                            </p>
+                                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#586159]">
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-3 border-t border-[#F0E9DC] pt-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleAvailability(item)}
+                                            aria-pressed={item.is_available}
+                                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                                item.is_available
+                                                    ? 'border-[#1B3B2B]/25 bg-[#E8EFE9] text-[#1B3B2B]'
+                                                    : 'border-[#9A7B4F]/30 bg-[#F6EFE2] text-[#78592A]'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`h-1.5 w-1.5 rounded-full ${
+                                                    item.is_available ? 'bg-[#1B3B2B]' : 'bg-[#9A7B4F]'
+                                                }`}
+                                                aria-hidden="true"
+                                            />
+                                            {item.is_available ? 'Available' : 'Unavailable'}
+                                        </button>
+
+                                        <div className="flex items-center gap-4">
+                                            <button
+                                                type="button"
+                                                onClick={() => startEditing(item)}
+                                                className="min-h-[36px] text-xs font-semibold tracking-[0.08em] text-[#1B3B2B] uppercase hover:underline"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPendingDelete(item)}
+                                                className="min-h-[36px] text-xs font-semibold tracking-[0.08em] text-[#8C2424] uppercase hover:underline"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+
+                        {/* Desktop Table */}
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-left text-sm">
                                 <thead className="border-b border-[#EAE2D6] bg-[#F4EFE6]/70 text-[10px] font-semibold tracking-[0.18em] text-[#586159] uppercase">
                                     <tr>

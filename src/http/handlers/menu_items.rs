@@ -73,6 +73,9 @@ pub struct MenuItemInput {
     #[fill(skip)]
     #[validate(mimes("jpeg", "jpg", "png", "webp"), max_kilobytes(5120))]
     pub image: Option<UploadedFile>,
+    #[fill(skip)]
+    #[validate(url, max_length(2048))]
+    pub image_url: Option<String>,
     #[serde(default)]
     pub is_available: bool,
     #[serde(default)]
@@ -229,7 +232,12 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let image_path = match input.image.as_ref() {
         Some(file) => Some(file.store(MENU_ITEMS_DIR).disk("public").await?),
-        None => None,
+        None => input
+            .image_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| url.starts_with("http://") || url.starts_with("https://"))
+            .map(str::to_string),
     };
 
     let _item = create!(MenuItem {
@@ -250,7 +258,12 @@ pub async fn update(
 
     let new_image_path = match input.image.as_ref() {
         Some(file) => Some(file.store(MENU_ITEMS_DIR).disk("public").await?),
-        None => None,
+        None => input
+            .image_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| url.starts_with("http://") || url.starts_with("https://"))
+            .map(str::to_string),
     };
 
     if let Some(stored_path) = new_image_path {

@@ -52,7 +52,7 @@ export default function AdminLayout({ activeNav, children }: AdminLayoutProps) {
     }
 
     return (
-        <div className="min-h-screen bg-[#FAF7F2] text-[#1C241E] selection:bg-[#1B3B2B] selection:text-[#FAF7F2] print:min-h-0 print:bg-white">
+        <div className="min-h-screen overflow-x-clip bg-[#FAF7F2] text-[#1C241E] selection:bg-[#1B3B2B] selection:text-[#FAF7F2] print:min-h-0 print:bg-white">
             {/* Desktop Sidebar */}
             <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#E2D9CB] bg-[#F4EFE6] lg:flex print:hidden">
                 <div className="border-b border-[#E2D9CB] px-6 py-6">
